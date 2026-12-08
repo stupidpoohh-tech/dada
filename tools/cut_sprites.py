@@ -36,6 +36,10 @@ SHEETS = {
 # 마을 배경: 원본은 무겁기 때문에 표시 상한(1440px)보다 조금 큰 폭으로 다시 인코딩한다.
 MAP_SRC = "assets/map/town.jpg"
 MAP_OUT = "assets/map/town-web.jpg"
+# **이것을 다시 만들었으면 이어서 `python3 tools/patch_map.py`를 돌린다.**
+# 지도에서 손으로 지운 것(공원 아래 섬의 나무)이 여기서 통째로 되살아난다 —
+# 그러면 운동기구가 나무를 깔고 선 그림이 되는데, 찍어 보지 않으면 모른다.
+# `npm test`의 「지운 나무가 돌아오지 않는다」가 잡는다.
 MAP_WIDTH = 1792
 
 

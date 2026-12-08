@@ -97,6 +97,26 @@
       }
     },
     {
+      "id": "bath",
+      "name": "노천탕",
+      "icon": "♨️",
+      "label": "BATH",
+      "rect": [
+        79,
+        0,
+        12,
+        8
+      ],
+      "building": {
+        "src": "bath.webp",
+        "at": [
+          85,
+          7.4
+        ],
+        "w": 8
+      }
+    },
+    {
       "id": "park",
       "name": "사람들",
       "icon": "🌳",
@@ -107,6 +127,27 @@
         27,
         31
       ]
+    },
+    {
+      "id": "gym",
+      "name": "운동기구",
+      "icon": "🏋",
+      "label": "GYM",
+      "rect": [
+        21,
+        74,
+        10,
+        10
+      ],
+      "building": {
+        "src": "gym.webp",
+        "at": [
+          25.8,
+          82.5
+        ],
+        "w": 4.2,
+        "tall": true
+      }
     },
     {
       "id": "company",
@@ -466,12 +507,25 @@
       "id": "my-exercise",
       "no": 40,
       "name": "My Exercise",
-      "district": "me",
+      "district": "gym",
       "type": "app",
       "url": "https://myexercise.pages.dev/",
       "description": "나랑 같이 스쿼트할래?",
       "date": "2026-11",
-      "icon": "🏋",
+      "icon": "💪",
+      "status": "live",
+      "needsReview": false
+    },
+    {
+      "id": "sauna-alert",
+      "no": 41,
+      "name": "한탕주의보",
+      "district": "bath",
+      "type": "app",
+      "url": "https://sauna-alert.pages.dev/",
+      "description": "사우나 탐방 기록 웹",
+      "date": "2026-12",
+      "icon": "🧖",
       "status": "live",
       "needsReview": false
     },

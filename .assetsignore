@@ -109,3 +109,9 @@ town-background.png
 # **슬래시를 반드시 붙인다** — 안 붙이면 어느 깊이에서나 걸린다(위 me-front·sign과
 # 같은 함정). 지금은 이름이 겹치는 파일이 없지만, 겹치는 순간 조용히 빠진다.
 /library.png
+
+# 노천탕·운동기구도 같은 규칙이다 (2026-12-08). 사이트가 쓰는 것은
+# tools/cut_prop.py가 떠낸 assets/sprites/cut/bath.webp(29KB) · gym.webp(8KB)뿐인데,
+# 원본은 둘이 합쳐 2.1MB다.
+/노천탕.png
+/운동기구.png

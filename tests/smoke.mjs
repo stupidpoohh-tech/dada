@@ -499,6 +499,43 @@ if (head('수록 항목 장부 (ITEMS.md)')) {
    **여기서 조용히 깨지는 것은 마크업이다.** 갈 곳이 둘인데 겉이 링크면 어디로
    가는지 알 수 없고, 링크 안에 링크를 넣으면 브라우저가 제멋대로 풀어 놓는다 —
    화면에는 멀쩡해 보이고 스크린리더에서만 어긋난다. */
+/* **지웠던 나무가 되살아나는 길이 하나 있다.** 사이트가 쓰는 지도
+   (`assets/map/town-web.jpg`)는 `cut_sprites.py`가 원본을 줄여 만드는 **생성물**인데,
+   그 원본은 `.gitignore`에 있어 저장소에 없다. 그래서 지도를 다시 만드는 순간
+   `tools/patch_map.py`로 지웠던 것이 통째로 돌아온다 — 그러면 운동기구가 나무를
+   깔고 선 그림이 되는데, 찍어 보지 않으면 모른다. */
+if (head('지운 나무가 돌아오지 않는다')) {
+  const p = await desktop();
+  await p.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  const seen = await p.evaluate(async () => {
+    const im = new Image();
+    im.src = '/assets/map/town-web.jpg';
+    await im.decode();
+    const c = document.createElement('canvas');
+    c.width = im.naturalWidth; c.height = im.naturalHeight;
+    c.getContext('2d').drawImage(im, 0, 0);
+    // patch_map.py의 ERASE와 같은 칸 (1792x1434 기준)
+    const box = [414, 1064, 514, 1176];
+    const sx = c.width / 1792, sy = c.height / 1434;
+    const x0 = Math.round(box[0] * sx), y0 = Math.round(box[1] * sy);
+    const w = Math.round((box[2] - box[0]) * sx), h = Math.round((box[3] - box[1]) * sy);
+    const d = c.getContext('2d').getImageData(x0, y0, w, h).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const canopy = g > 70 && g < 165 && g - r > 20 && g - b > 25;
+      const trunk = r > 90 && r < 190 && r - b > 35 && g - b > 10 && r - g > 15;
+      if (canopy || trunk) n++;
+    }
+    return { n, total: w * h, size: [c.width, c.height] };
+  });
+  ok(seen.size[0] === 1792, '지도 크기가 그대로다 (바뀌었으면 ERASE 좌표를 다시 잰다)',
+    seen.size.join('x'));
+  ok(seen.n / seen.total < 0.02,
+    `운동기구 자리가 비어 있다 (나무 픽셀 ${seen.n}/${seen.total})`);
+  await p.close();
+}
+
 if (head('갈 곳이 둘인 카드')) {
   const p = await desktop();
   await town(p);

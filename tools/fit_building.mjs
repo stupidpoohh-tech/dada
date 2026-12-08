@@ -19,6 +19,13 @@
  *
  * 다른 건물들의 실측(2026-10-19): 나무 0.0~1.8% · 길 0.0~0.4%.
  * 깨끗한 쪽(학교·회사·카페)이 0.1% 안쪽이므로 **0.2%를 눈금으로 삼는다.**
+ *
+ * **키 큰 물건은 길을 밟는 것이 맞다**(`building.tall`). 가로등·표지판처럼 높이 선
+ * 것은 제 땅에 서 있어도 위쪽이 뒤의 길에 걸쳐 보인다 — 운동기구가 그렇다. 그것까지
+ * 틀렸다고 하면 눈금이 거짓말을 하므로, 데이터에 적어 둔 것은 길을 빼고 센다.
+ * **나무는 그래도 센다** — 키가 커도 나무를 베고 지나가면 안 된다.
+ *
+ * 지도 밖으로 나간 것(`지도 밖`)은 **아무리 깨끗해도 못 쓴다.** 위가 잘린다.
  */
 import { chromium } from 'playwright';
 
@@ -104,7 +111,8 @@ const line = (id, r, at, w) => {
   return `${head.padEnd(26)}잔디 ${pct(t.lawn, r.n).toFixed(1).padStart(5)}%`
        + `  나무 ${pct(t.tree, r.n).toFixed(2).padStart(5)}%`
        + `  길 ${pct(t.road, r.n).toFixed(2).padStart(5)}%`
-       + `  그 밖 ${pct(t.other, r.n).toFixed(1).padStart(4)}%`;
+       + `  그 밖 ${pct(t.other, r.n).toFixed(1).padStart(4)}%`
+       + (t.off ? `  **지도 밖 ${pct(t.off, r.n).toFixed(1)}%**` : '');
 };
 
 const ids = await page.evaluate(() => fetch('/services.json').then((r) => r.json())
@@ -122,7 +130,8 @@ if (SWEEP) {
         const at = [+(base.at[0] + dx).toFixed(2), +(base.at[1] + dy).toFixed(2)];
         const w = +(base.w + dw).toFixed(2);
         const r = await page.evaluate(([i, a, ww]) => window.__fit(i, a, ww), [id, at, w]);
-        rows.push({ at, w, r, bad: pct(r.tally.tree + r.tally.road, r.n) });
+        // **지도 밖으로 나간 것은 아예 뺀다.** 위가 잘린 자리는 아무리 깨끗해도 못 쓴다
+    rows.push({ at, w, r, bad: pct(r.tally.tree + r.tally.road + r.tally.off * 100, r.n) });
       }
     }
   }
@@ -134,9 +143,11 @@ if (SWEEP) {
   for (const id of ids) {
     if (only && id !== only) continue;
     const r = await page.evaluate((i) => window.__fit(i), id);
-    const bad = pct(r.tally.tree + r.tally.road, r.n);
+    const tall = await page.evaluate((i) => fetch('/services.json').then((x) => x.json())
+      .then((d) => !!d.districts.find((x) => x.id === i).building.tall), id);
+    const bad = pct(r.tally.tree + (tall ? 0 : r.tally.road) + r.tally.off * 100, r.n);
     const mark = bad <= 0.2 ? '✅' : (bad <= 1 ? '△ ' : '❌');
-    console.log(`${mark} ${line(id, r)}`);
+    console.log(`${mark} ${line(id, r)}${tall ? '   (키 큰 물건 — 길은 안 센다)' : ''}`);
     const [x0, x1, y0, y1] = r.box;
     const [rx, ry, rw, rh] = r.rect;
     if (x0 < rx || x1 > rx + rw || y1 > ry + rh) {
