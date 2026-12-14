@@ -25,18 +25,26 @@
 있었다(2026-10-20에 알았다). 항목을 넣고 빼면 여기도 같이 고치고, `npm test`가
 둘이 어긋났는지 본다.
 
+**「(지도에서 내림)」은 지도에서만 내린 것이다**(`offMap: true`, 2026-12-14). 구역 패널에는 안 서고
+「웹서비스 한눈에 보기」와 `/list.html`에는 시기별로 그대로 선다 — 지운 것이 아니다.
+그래서 이 장부에도 그대로 적는다.
+
 ### 🖼 미술관 (1)
 
 | 항목 | 타입 | URL |
 |---|---|---|
 | Not an Artist, a Strategist | 📄 | (준비 중) |
 
-### 🏫 학교 (2)
+### 🏫 학교 (3)
 
 | 항목 | 타입 | URL |
 |---|---|---|
 | 매일 AI 한장 | 🖥 | everyday-ai-school.com |
 | 학습웹 | 🖥 | dada-learn.pages.dev |
+| 보이ㄷㅏ | 🖥 | letlight.pages.dev |
+
+「보이ㄷㅏ」는 강물의 물고기가 들던 「자연」 묶음에 있다가 물고기를 걷으며 여기로 왔다
+(2026-12-14).
 
 ### 🏛 성균관 (1)
 
@@ -53,18 +61,15 @@
 성균관 위, 길 건너 빈 잔디에 새로 앉혔다 (2026-12-08). 건물이 아니라 물건이지만
 문으로는 건물과 같다 — 누르면 패널이 열리고 같은 숨(`bldg-idle`)을 쉰다.
 
-### 🌳 사람들 (5)
+### 🌳 사람들 (4)
 
 | 항목 | 타입 | URL |
 |---|---|---|
-| Our love, rightly written | 🖥 | olrw-8pt.pages.dev |
-| 씰룩 Seal Look | 🖥 | remotwerk.pages.dev |
-| 지금日지도 | 🖥 | now.dada-town.com |
+| Our love, rightly written | 🖥 | olrw-8pt.pages.dev (지도에서 내림) |
+| 씰룩 Seal Look | 🖥 | remotwerk.pages.dev (지도에서 내림) |
+| 지금日지도 | 🖥 | now.dada-town.com (지도에서 내림) |
 | SLOL | 🖥 | sindoh-legends-portfolio.pages.dev |
-| 보이ㄷㅏ | 🖥 | letlight.pages.dev |
 
-「지금日지도」는 **강물의 물고기**가 들고 있어서 구역 패널에는 안 뜬다 —
-묶음에 든 항목은 구역 패널에서 빠진다(같은 카드가 두 문에서 뜨면 중복이다).
 
 ### 🏋 운동기구 (1)
 
@@ -81,7 +86,7 @@
 |---|---|---|
 | UX Review Board | 🖥 | selfpay-ag5.pages.dev |
 | 낭만백수달 협업 | 🔗 | www.instagram.com/reel/DcQVLM9uumI |
-| 사업시뮬레이션 | 🖥 | buri-simulation.pages.dev |
+| 사업시뮬레이션 | 🖥 | buri-simulation.pages.dev (지도에서 내림) |
 | 사업팀 운영보드 | 🖥 | sindorang-team.pages.dev (demo) |
 
 ### ☕ 카페 (2)
@@ -100,7 +105,7 @@
 |---|---|---|
 | 캘린더X | 🖥 | calendarx.dada-town.com |
 | 클리어 위크 | 🖥 | clear-week.pages.dev |
-| 트래커 | 🖥 | dada-tracker.pages.dev |
+| 트래커 | 🖥 | dada-tracker.pages.dev (지도에서 내림) |
 
 은행 자리다. 잔고캘린더를 내려 빈 칸이 된 뒤(2026-10-19) 도서관이 들어왔고,
 날아다니는 쪽지가 들고 있던 「매일 쓰는 것들」 셋이 여기로 옮겨 왔다.

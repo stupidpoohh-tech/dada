@@ -418,6 +418,7 @@
       "id": "buri-simulation",
       "no": 38,
       "name": "사업시뮬레이션",
+      "offMap": true,
       "district": "company",
       "type": "app",
       "url": "https://buri-simulation.pages.dev/",
@@ -463,6 +464,7 @@
       "id": "olrw",
       "no": 17,
       "name": "Our love, rightly written",
+      "offMap": true,
       "district": "park",
       "type": "app",
       "url": "https://olrw-8pt.pages.dev/",
@@ -476,6 +478,7 @@
       "id": "seal-look",
       "no": 34,
       "name": "씰룩 Seal Look",
+      "offMap": true,
       "district": "park",
       "type": "app",
       "url": "https://remotwerk.pages.dev",
@@ -489,6 +492,7 @@
       "id": "korea4season",
       "no": 33,
       "name": "지금日지도",
+      "offMap": true,
       "district": "park",
       "type": "app",
       "url": "https://now.dada-town.com/",
@@ -546,7 +550,7 @@
       "id": "boida",
       "no": 36,
       "name": "보이ㄷㅏ",
-      "district": "park",
+      "district": "school",
       "type": "app",
       "url": "https://letlight.pages.dev/",
       "description": "Void부터 알수록 보이는 세계를 보여주는 게임",
@@ -598,6 +602,7 @@
       "id": "tracker",
       "no": 30,
       "name": "트래커",
+      "offMap": true,
       "district": "library",
       "type": "app",
       "url": "https://dada-tracker.pages.dev/",
@@ -670,46 +675,6 @@
       "featured": 2
     }
   ],
-  "fish": {
-    "name": "강물의 물고기",
-    "icon": "🌿",
-    "label": "NATURE",
-    "path": [
-      [
-        2.6,
-        70.1
-      ],
-      [
-        7.5,
-        75.0
-      ]
-    ],
-    "w": 7.0,
-    "ratio": [
-      140,
-      143
-    ],
-    "swim": 55,
-    "jump": 18,
-    "leap": 85,
-    "dur": 14,
-    "frames": {
-      "swim": "fish-side.png",
-      "up": "fish-up.png",
-      "tip": "fish-tilt.png"
-    },
-    "bundle": {
-      "title": "자연",
-      "items": [
-        {
-          "id": "korea4season"
-        },
-        {
-          "id": "boida"
-        }
-      ]
-    }
-  },
   "sign": {
     "sprite": "sign.png",
     "at": [

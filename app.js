@@ -66,7 +66,7 @@
   /** 지도 위의 「문」 전부. 하나가 열리면 나머지의 aria-expanded를 내려야 하는데,
    *  이 목록을 자리마다 따로 적어 두면 문이 늘 때 한 군데를 빠뜨린다 —
    *  까마귀가 칼럼을 열게 되면서 실제로 빠질 뻔했다. 한 곳에 모아 둔다. */
-  const DOORS = '.spot, .me-spot, .horn-spot, .crow-spot, .fish-spot';
+  const DOORS = '.spot, .me-spot, .horn-spot, .crow-spot';
   /** 방문 통계 한 줄. 마을은 URL이 바뀌지 않아 무엇을 봤는지가 자동으로는 안 남는다.
    *  ga.js가 없거나(광고 차단·로컬) 꺼져 있으면 조용히 지나간다 — 부르는 자리에
    *  조건문을 두지 않기 위한 감쌈이다. 보내는 목록은 ga.js 머리말에 모아 뒀다. */
@@ -197,82 +197,7 @@
       wrap.appendChild(btn);
     });
 
-    makeFish(wrap);
     makeSign(wrap);
-  }
-
-  /** 강물의 물고기 — 구역이 아니라 지도 위에 따로 선 문이다(까마귀와 같은 결).
-   *  다리 위쪽 물길을 오르내리다 이따금 솟구친다. 누르면 「자연」 묶음이 열린다.
-   *
-   *  **곧바로 나가는 링크가 아니라 묶음을 여는 버튼이다.** 까마귀처럼 한 곳으로
-   *  곧장 보내면 물고기가 그 한 항목의 아이콘이 되어 버리는데, 여기는 강이라
-   *  나중에 낚시 쪽 것들이 더 붙는다 — 묶음을 든 문이라는 점이
-   *  같은 자리다. 항목이 늘어도 문은 그대로 하나다.
-   *
-   *  **버튼이 물고기를 따라 움직인다.** 다른 문들은 상자를 못 박아 두는데(누를
-   *  자리가 흔들리면 조준이 안 된다) 이건 헤엄쳐 다니는 것이라 그럴 수 없다 —
-   *  **버튼째 물길을 오간다.** 대신 손을 대면 멈춘다 — 날아다니는 것을 누르게
-   *
-   *  **가만히 있을 때가 제일 어려웠다.** 제자리에서 몸만 흔들게 뒀더니
-   *  「낚싯줄에 걸려 대롱거리는 것」으로 보였다(다원님이 잡았다). 헤엄은 몸짓이
-   *  아니라 **이동**이라, 물길을 실제로 오르내리게 하고 헤엄칠 때는 몸을 줄였다.
-   *
-   *  **자세는 갈아 끼운다**(까마귀와 같은 규칙). 이 마을에는 프레임 애니메이션이
-   *  없어서(transform만 쓴다) 헤엄치던 물고기가 몸을 세우려면 그림이 여러 장이어야
-   *  했다 — 옆모습(swim) · 곧추섬(up) · 비스듬(tip) 세 장이고, 셋은 같은 배율 ·
-   *  **같은 밑변**의 한 캔버스다(tools/cut_fish.py). 밑변을 맞춰 둔 덕에 갈아 끼워도
-   *  물낯이 안 흔들린다 — 꼬리는 물에 있고 머리만 올라가는 것이 곧 뛰어오르는 몸짓이다.
-   *
-   *  그림 넷 다 왼쪽을 보고 있어서 하류(오른쪽)로 갈 때만 좌우를 뒤집는다.
-   *
-   *  좌표·크기는 전부 CSS 변수로 넘긴다 — 오가는 두 끝, 헤엄칠 때의 배율, 솟는 높이.
-   *  상자 높이는 `ratio`(캔버스 비율)로 못 박는데, 그림이 도착해야 알 수 있는 높이에
-   *  기대면 `bottom`·`transform-origin`의 세로 %가 그림 오기 전에는 0이 되고
-   *  **iOS 사파리는 그 뒤로도 다시 계산하지 않는다** — 마을이 통째로 흘러내렸던
-   *  그 함정이다(upTo). */
-  function makeFish(wrap) {
-    const g = data.fish;
-    if (!g || !g.frames || !g.bundle || !(g.path || []).length) return;
-    const [up, down] = g.path.length > 1 ? g.path : [g.path[0], g.path[0]];
-
-    const btn = el('button', 'fish-spot');
-    btn.type = 'button';
-    btn.setAttribute('aria-label', `${g.name} — ${g.bundle.title}`);
-    btn.setAttribute('aria-expanded', 'false');
-    btn.style.width = pct(g.w);
-    if (g.ratio) btn.style.aspectRatio = `${g.ratio[0]} / ${g.ratio[1]}`;
-    // 애니메이션이 없어도(움직임을 끈 브라우저 등) 물길 가운데에 서 있는다
-    btn.style.left = pct((up[0] + down[0]) / 2);
-    btn.style.bottom = upTo((up[1] + down[1]) / 2);
-    btn.style.setProperty('--fish-x0', pct(up[0]));
-    btn.style.setProperty('--fish-y0', upTo(up[1]));
-    btn.style.setProperty('--fish-x1', pct(down[0]));
-    btn.style.setProperty('--fish-y1', upTo(down[1]));
-    /* 한 바퀴는 **두 끝이 아니라 가운데**에서 시작한다. tools/shot.mjs가 모든
-       움직임을 0에 세워 놓고 찍는데, 끝에서 시작하면 찍을 때마다 돌아서느라 폭이
-       눌린 실오라기가 나온다 — 0은 아무 일도 없는 자리여야 한다. */
-    btn.style.setProperty('--fish-xm', pct((up[0] + down[0]) / 2));
-    btn.style.setProperty('--fish-ym', upTo((up[1] + down[1]) / 2));
-    if (g.swim != null) btn.style.setProperty('--fish-swim', (g.swim / 100).toFixed(3));
-    if (g.jump != null) btn.style.setProperty('--fish-jump', pct(g.jump));
-    if (g.leap != null) btn.style.setProperty('--fish-leap', (g.leap / 100).toFixed(3));
-    if (g.dur) btn.style.setProperty('--fish-dur', g.dur + 's');
-
-    // 오르내림(버튼) · 뜀과 뒤집힘(.fish-figure) · 꼬리질(.fish-body)을 나눠 건다.
-    // 한 요소에 겹치면 한쪽 transform이 다른 쪽을 덮어쓴다 (까마귀와 같은 이유)
-    const fig = el('span', 'fish-figure');
-    const body = el('span', 'fish-body');
-    // 역할 이름이 곧 클래스다 (swim · up · tip) — 순서에 기대면 한 장만 늘어도 어긋난다
-    Object.entries(g.frames).forEach(([role, src]) => {
-      const img = pixel(S + src);
-      img.className = 'fish-' + role;
-      body.appendChild(img);
-    });
-    fig.appendChild(body);
-    btn.appendChild(fig);
-
-    btn.addEventListener('click', () => toggleBundle(btn, g, 'fish'));
-    wrap.appendChild(btn);
   }
 
   /** 마을 나가는 길의 표지판 — 구역이 아니라 지도 위에 따로 선 문이다
@@ -423,69 +348,8 @@
     audio.play().catch(() => {});
   }
 
-  /* ── 묶음을 든 문 ───────────────────────── */
-
-  /** 지도 위의 문이 여는 묶음 팝업. 구역 패널을 그대로 쓰되 자리는 그 문을 따라간다.
-   *
-   *  **한때 둘이었고 지금은 물고기 하나다.** 원래는 날아다니는 쪽지 전용이었는데
-   *  물고기가 생기며 둘이 됐고(2026-09), 쪽지를 걷으며 다시 하나가 됐다(2026-10,
-   *  들고 있던 셋이 도서관으로 갔다). **그래도 일반형을 되돌리지 않는다** —
-   *  무엇을 들고 있는지(`src.bundle`)와 누가 열었는지(`key`)를 밖에서 받는 꼴이라,
-   *  다음 문이 생겨도 이 함수는 그대로다.
-   *
-   *  `key`는 열려 있는 것이 무엇인지 가리는 이름이라 **문마다 달라야 한다** —
-   *  문이 둘이던 시절, 같은 이름을 쓰면 한쪽을 열어 둔 채 다른 쪽을 눌렀을 때
-   *  「이미 열려 있다」로 잘못 읽어 그냥 닫혔다. */
-  function toggleBundle(btn, src, key) {
-    if (openId === key) return closePanel();
-    openBundle(btn, src, key);
-  }
-
-  function openBundle(btn, src, key) {
-    const b = src.bundle;
-    stopSong();        // 노래를 들으며 묶음을 눌러도 조용히 멈춘다
-    const panel = $('panel');
-    panel.textContent = '';
-    document.querySelectorAll(DOORS)
-      .forEach((x) => x.setAttribute('aria-expanded', String(x === btn)));
-
-    const head = el('div', 'panel-head');
-    head.appendChild(el('h2', 'panel-title', `${src.icon} ${b.title}`));
-    if (src.label) head.appendChild(el('span', 'panel-label', src.label));
-    const close = el('button', 'icon-btn panel-close', '✕');
-    close.type = 'button';
-    close.setAttribute('aria-label', '닫기');
-    close.addEventListener('click', () => { closePanel(); btn.focus(); });
-    head.appendChild(close);
-    panel.appendChild(head);
-
-    /* 묶음이 가리키는 id로 항목을 찾는다. 셋 중 하나다.
-     *  ① `items`에 있으면 그 항목 카드 — 목록·`/list`에도 함께 실려 있는 것
-     *  ② 묶음 쪽에만 주소가 적혀 있으면 그것으로 카드를 만든다.
-     *     아직 만든 시기를 못 받아 `items`에 못 올린 것이 여기 머문다
-     *  ③ 주소가 아예 없으면 「준비 중」 — 없는 곳으로 가는 링크를 만들지 않는다 */
-    const grid = el('div', 'cards');
-    b.items.forEach((entry) => {
-      const item = data.items.find((x) => x.id === entry.id);
-      const known = item && item.url ? item : (entry.url ? entry : null);
-      grid.appendChild(known ? card(known) : soonCard(entry));
-    });
-    panel.appendChild(grid);
-
-    track('bundle_open', { bundle: b.title, items: b.items.length });
-
-    $('panelWrap').hidden = false;
-    panel.scrollTop = 0;
-    openId = key;
-    lastSpot = btn;
-    placePanel({ liveBox: () => btn.getBoundingClientRect() });
-    panel.focus({ preventScroll: true });
-    $('hint').classList.add('gone');
-  }
-
   /** 목록·모달·구역 패널에 서는 「준비 중」 카드. 위 `card()`와 같은 것을 담되
-   *  누를 수 없는 상자다. 아래 `soonCard()`는 묶음이 쓰는 것으로,
-   *  거기 적히는 것은 이름과 시기뿐이라 설명 줄이 없다. */
+   *  누를 수 없는 상자다. */
   function soonItemCard(item) {
     const box = el('div', 'card card--soon');
     box.appendChild(el('span', 'card-ico', item.icon || '📦'));
@@ -496,21 +360,6 @@
     name.appendChild(el('span', 'badge soon', STATUS_LABEL.soon));
     body.appendChild(name);
     if (item.description) body.appendChild(el('div', 'card-desc', item.description));
-    box.appendChild(body);
-    return box;
-  }
-
-  /** 아직 주소가 없는 항목. 누를 수 없는 카드로 둔다 — 죽은 링크보다 낫다.
-   *  만든 시기는 알면 적는다 — 만들어는 뒀고 아직 안 걸었다는 뜻이 된다. */
-  function soonCard(entry) {
-    const box = el('div', 'card card--soon');
-    box.appendChild(el('span', 'card-ico', entry.icon || '📦'));
-    const body = el('div', 'card-body');
-    if (entry.date) body.appendChild(el('div', 'card-date', shortDate(entry.date)));
-    const name = el('div', 'card-name');
-    name.append(entry.name);
-    name.appendChild(el('span', 'badge soon', '준비 중'));
-    body.appendChild(name);
     box.appendChild(body);
     return box;
   }
@@ -755,9 +604,7 @@
   /** 건물과 사람들의 상시 움직임을 같은 시각에 맞춘다.
    *  각각 다른 시점에 만들어져 수십 ms 어긋나는데, 박자가 맞아야 정신 사납지 않다. */
   const IDLE_ANIMS = ['bldg-idle', 'folk-idle', 'me-idle', 'mbox-idle', 'crow-idle',
-                      'crow-frame-rest', 'crow-frame-flap', 'crow-frame-tilt', 'horn-idle',
-                      // 물고기는 헤엄(2.4초)만 마을 박자에 물린다 — 뜀(9초)은 저 혼자다
-                      'fish-sway'];
+                      'crow-frame-rest', 'crow-frame-flap', 'crow-frame-tilt', 'horn-idle'];
 
   function syncIdle() {
     const anims = document.getAnimations().filter((a) =>
@@ -800,8 +647,8 @@
   /* ── 카드 ────────────────────────────────── */
 
   function card(item, from) {
-    /* **주소가 없는 항목은 링크로 만들지 않는다.** 묶음에서는 이미 그렇게
-       하고 있었는데(soonCard), 목록·모달·구역 패널에서는 `href="#"`가 물려
+    /* **주소가 없는 항목은 링크로 만들지 않는다.** 예전 묶음 팝업은 이미 그렇게
+       하고 있었는데, 목록·모달·구역 패널에서는 `href="#"`가 물려
        **눌리기는 하는데 페이지 맨 위로만 튀는 카드**가 됐다. 「준비 중」인 것을
        items에 올리기로 하면서(2026-08-24) 여기도 같은 규칙으로 맞춘다 —
        카드의 겉모습과 안에 담기는 것은 그대로 두고 태그만 갈린다 */
@@ -1685,16 +1532,13 @@
 
     byDistrict = {};
     data.districts.forEach((d) => { byDistrict[d.id] = []; });
-    // 묶음을 든 문이 이미 들고 있는 항목은 구역 패널에서 다시 보여주지 않는다 —
-    // 같은 카드가 두 문에서 똑같이 뜨는 건 중복이다. 목록(list.html)·검색 모달은
-    // 이 필터를 안 거친다 — 거기는 지도 위 문과 상관없이 「만든 것 전부」를 보여주는
-    // 자리라서다.
-    // **지금은 물고기 하나뿐이다**(강에서 건진 것). 날아다니는 쪽지를 걷으며
-    // 하나가 됐는데, 묶음을 든 문이 또 생길 수 있으므로 꼴은 그대로 둔다
-    const held = new Set([data.fish]
-      .flatMap((m) => (m && m.bundle ? m.bundle.items : [])).map((e) => e.id));
+    /* **`offMap: true`인 항목은 지도 위 구역 패널에 세우지 않는다.** 만든 것
+       전부를 지도에 올리면 구역 패널이 길어져 고른 것이 묻힌다(2026-12-14, 다원님이
+       다섯을 골라 내렸다). 지우는 것이 아니라 **지도에서만 내린다** — 목록(list.html)과
+       「웹서비스 한눈에 보기」 모달은 이 필터를 안 거치므로 시기별로 그대로 선다.
+       (예전에는 강의 물고기가 묶음으로 든 항목을 여기서 걸렀다. 물고기를 걷으며 같이 뺐다.) */
     data.items.forEach((i) => {
-      if (held.has(i.id)) return;
+      if (i.offMap) return;
       (byDistrict[i.district] ||= []).push(i);
     });
 

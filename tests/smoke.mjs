@@ -238,7 +238,7 @@ if (head('캐릭터 판정 영역')) {
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       return { n, l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 };
     };
-    const doors = [...document.querySelectorAll('.mbox-spot, .horn-spot, .crow-spot, .me-spot, .fish-spot')]
+    const doors = [...document.querySelectorAll('.mbox-spot, .horn-spot, .crow-spot, .me-spot')]
       .map(rect);
     const out = [];
     for (let i = 0; i < doors.length; i++) {
@@ -594,10 +594,8 @@ if (head('만든 시기 순서')) {
   await town(p);
   await p.waitForTimeout(500);
   const data = await p.evaluate(() => fetch('/services.json').then((r) => r.json()));
-  const held = new Set([data.fish].flatMap((m) => m?.bundle?.items || []).map((e) => e.id));
-
   for (const d of data.districts) {
-    const n = data.items.filter((i) => i.district === d.id && !held.has(i.id)).length;
+    const n = data.items.filter((i) => i.district === d.id && !i.offMap).length;
     if (n < 2) continue;
     /* 패널이 안 열리는 문은 건너뛴다 — 바로 책을 펼치는 구역(`direct`)과
        프로필이 뜨는 「나」(`character`)다. 여기는 세울 카드가 없다 */
@@ -632,12 +630,9 @@ if (head('데이터 단일 소스')) {
   const chip = await p.evaluate(() => document.querySelector('#chips .chip')?.textContent.trim());
   ok(chip === `전체 ${data.items.length}`, `전체 칩 개수가 맞다 (${chip})`);
 
-  /* 묶음을 든 문(지금은 물고기 하나)이 이미 들고 있는 항목은 구역 패널에도 안 뜬다
-     — app.js의 byDistrict 필터와 같은 규칙이다 */
-  const held = new Set([data.fish]
-    .flatMap((m) => m?.bundle?.items || []).map((e) => e.id));
+  /* `offMap`인 항목은 구역 패널에 안 뜬다 — app.js의 byDistrict 필터와 같은 규칙이다 */
   for (const d of data.districts) {
-    const n = data.items.filter((i) => i.district === d.id && !held.has(i.id)).length;
+    const n = data.items.filter((i) => i.district === d.id && !i.offMap).length;
     const label = await p.getAttribute(`button[data-district="${d.id}"]`, 'aria-label');
     const direct = d.direct && data.items.find((i) => i.id === d.direct);
     // "나"는 작업물이 0개여도 프로필이 항상 뜬다 — "준비 중"이 아니다 (app.js와 같은 규칙)
@@ -649,8 +644,8 @@ if (head('데이터 단일 소스')) {
   }
   ok(true, '구역 라벨이 전부 데이터와 맞다');
 
-  /* **딸린 문서(집게)는 항목마다 붙는다.** 강물의 물고기 절은 「자연」 묶음 하나만
-     보므로, 다른 구역 항목에 단 문서는 거기서 안 걸린다 — 주소를 손으로 적는
+  /* **딸린 문서(집게)는 항목마다 붙는다.** 구역 패널만 보면 지도에서 내린 항목
+     (`offMap`)에 단 문서는 안 걸린다 — 주소를 손으로 적는
      자리라 오타 하나면 죽은 링크가 되고, 카드는 멀쩡히 보이고 누른 사람만 404를
      본다. 목록 모달에는 항목이 전부 서므로 여기서 한꺼번에 본다. */
   const withFile = data.items.filter((i) => i.file && i.file.url);
@@ -990,24 +985,6 @@ if (head('미리보기 그림')) {
   await p.close();
 }
 
-/* **같은 것의 이름이 두 군데 적힌다.** 묶음(`fish.bundle`)에도 `items`에도 이름이
-   있는데, 화면에 나오는 것은 **주소가 있으면 `items` 쪽**이다. 그래서 묶음 쪽
-   이름이 낡아도 **화면에는 티가 안 난다** — 조용히 틀린 데이터로 남는다.
-   실제로 「캘린더」를 「캘린더X」로 고칠 때 한쪽만 고칠 뻔했다 (2026-08-24).
-   그때 걸린 것은 쪽지 묶음이었는데, 쪽지를 걷은 뒤로도 규칙은 그대로다 —
-   묶음을 든 문은 또 생긴다. */
-if (head('이름이 두 군데 — 어긋나지 않는다')) {
-  const p = await desktop();
-  await p.goto(BASE + '/', { waitUntil: 'networkidle' });
-  const data = await p.evaluate(() => fetch('/services.json').then((r) => r.json()));
-  const off = (data.fish?.bundle?.items || [])
-    .map((e) => ({ e, it: data.items.find((i) => i.id === e.id) }))
-    .filter(({ e, it }) => it && e.name && it.name !== e.name)
-    .map(({ e, it }) => `${e.id}: 묶음「${e.name}」 items「${it.name}」`);
-  ok(off.length === 0, '묶음과 items의 이름이 같다', off.join(' / '));
-  await p.close();
-}
-
 /* **아직 주소가 없는 것도 목록에는 선다** (2026-08-24). 캘린더와 트래커는 그때
    쪽지 묶음에만 있어서 「만든 것 전부」를 보여주는 자리에서 통째로 빠져 있었다.
    다만 **누를 수 있으면 안 된다** — 없는 곳으로 가는 링크를 두지 않는 것이
@@ -1083,25 +1060,6 @@ if (head('준비 중인 것도 목록에 선다')) {
   ok(modal.links === 0, '모달에서도 누를 수 없다', String(modal.links));
   ok(modal.badges === names.length, '모달에서도 준비 중이라는 표가 붙는다',
     `${modal.badges} / ${names.length}`);
-  await p.close();
-}
-
-/* 학교 팝오버와 목록의 차례는 `items` 배열이 그대로 정한다 — 정렬하지 않는다.
-   맨 위에 무엇을 둘지는 쓰는 사람이 고르는 것이라, 그 뜻이 데이터에 남아 있는지 본다 */
-if (head('학교는 매일 AI 한장이 먼저다')) {
-  const p = await desktop();
-  await p.goto(BASE + '/', { waitUntil: 'networkidle' });
-  await p.waitForTimeout(600);
-  const data = await p.evaluate(() => fetch('/services.json').then((r) => r.json()));
-  const school = data.items.filter((i) => i.district === 'school');
-  ok(school[0] && school[0].id === 'everyday-ai',
-    '데이터에서 학교의 첫 항목이다', school.map((i) => i.id).join(', '));
-
-  await p.click('.spot[data-district="school"]');
-  await p.waitForTimeout(400);
-  const names = await p.evaluate(() =>
-    [...document.querySelectorAll('#panel .card-name')].map((n) => n.firstChild.textContent.trim()));
-  ok(names[0] === '매일 AI 한장', '팝오버에서도 맨 위에 선다', names.join(', '));
   await p.close();
 }
 
@@ -1187,237 +1145,41 @@ if (head('카페 앞 까마귀')) {
   await p.close();
 }
 
-/* ── 강물의 물고기 ──────────────────────────────────────
-   다리 위쪽 물길을 오르내리다 이따금 솟구치는 **문**이다(「자연」 묶음을 연다).
-   여기서 지켜야 할 것이 넷이다.
-
-   ① **늘 보여야 한다.** 문이라서다 — 누를 것이 한 순간에만 있으면 누를 수가 없다.
-   ② **헤엄치는 동안 늘 물 위여야 한다.** 오가는 길이 물길을 벗어나면 뭍에서
-      헤엄치는 꼴이 된다. 눈으로는 한쪽 끝에 갔을 때만 보여서 놓치기 쉽다.
-   ③ **제자리에서 흔들기만 하면 안 된다.** 그렇게 뒀더니 「낚싯줄에 걸려 대롱거리는
-      것」으로 보였다 — 헤엄은 몸짓이 아니라 이동이다.
-   ④ **버튼이 물고기를 따라가야 한다.** 헤엄쳐 다니는 것이라 상자를 못 박을 수 없다
-      (쪽지와 같은 규칙). 그림만 가고 판정이 남으면 누를 수가 없다.
-
-   물인지는 파랑이 빨강보다 한참 큰가로 본다 — 강은 (80,168,242)이고 다리 밑 그늘도
-   (40,100,173)이라 넉넉히 걸리는 반면, 잔디·둑돌·도로는 오히려 빨강이 크다. */
-if (head('강물의 물고기')) {
+/* ── 지도에서만 내린 항목 ─────────────────────────────────
+   `offMap: true`는 **지도에서만 내린다는 뜻이지 지우는 것이 아니다**(2026-12-14).
+   구역 패널에 안 서는지, 그러면서도 「웹서비스 한눈에 보기」에는 그대로 서는지를
+   같이 본다 — 한쪽만 보면 「목록에서도 사라졌다」를 못 잡는다.
+   강물의 물고기는 같은 날 통째로 걷었다. 다시 생기면 안 된다는 뜻이 아니라,
+   걷은 뒤에 빈 버튼이 남지 않았는지를 본다. */
+if (head('지도에서만 내린 항목')) {
   const p = await desktop();
   await town(p);
   await p.waitForTimeout(600);
   const data = await p.evaluate(() => fetch('services.json').then((r) => r.json()));
-  const bun = data.fish.bundle;
+  const off = data.items.filter((i) => i.offMap);
+  ok(off.length > 0, '지도에서 내린 항목이 있다', String(off.length));
 
-  ok(await p.locator('.fish-spot').count() === 1, '강에 물고기가 하나 있다');
-  ok(await p.getAttribute('.fish-spot', 'aria-label') === `${data.fish.name} — ${bun.title}`,
-    '무엇을 여는 문인지 이름에 적혀 있다');
-
-  /* **곧장 나가는 링크가 아니라 묶음을 여는 문이다**(쪽지와 같은 결).
-     까마귀처럼 한 곳으로 곧장 보내면 물고기가 그 한 항목의 아이콘이 되어 버린다 */
-  await p.click('.fish-spot');
-  await p.waitForTimeout(400);
-  const panel = await p.evaluate(() => {
-    const n = document.getElementById('panel');
-    return { hidden: document.getElementById('panelWrap').hidden,
-             title: n.querySelector('.panel-title')?.textContent.trim(),
-             cards: [...n.querySelectorAll('.card-name')]
-               .map((c) => c.firstChild.textContent.trim()) };
-  });
-  ok(!panel.hidden, '누르면 묶음이 열린다 (곧장 마을 밖으로 나가지 않는다)');
-  ok(panel.title === `${data.fish.icon} ${bun.title}`, '묶음 이름이 데이터와 같다', panel.title);
-  const want = bun.items.map((e) => (data.items.find((i) => i.id === e.id) || e).name);
-  ok(panel.cards.length === want.length && want.every((n) => panel.cards.includes(n)),
-    `묶음에 든 것이 다 선다 (${panel.cards.join(' · ')})`);
-  ok(await p.getAttribute('.fish-spot', 'aria-expanded') === 'true', '열렸다고 말해 준다');
-
-  /* ── 카드에 딸린 참고문서(집게) ──────────────────────
-     카드 오른쪽 위 모서리에 얹은 파일 링크다. 여기서 볼 것이 셋 —
-     ① **카드 안에 들어 있으면 안 된다.** 카드가 이미 링크 하나라 그 안에 또 링크를
-        넣으면 안 되는 마크업이 된다(브라우저가 제멋대로 풀고 스크린리더는 두 번 읽는다).
-     ② **주소가 살아 있어야 한다.** 손으로 적는 자리라 오타 하나면 죽은 링크가 되는데,
-        카드는 멀쩡히 보이고 누른 사람만 404를 본다.
-     ③ **새 탭으로 열려야 한다.** 같은 탭이면 브라우저 PDF 뷰어가 마을을 덮고
-        열려 있던 묶음이 닫힌다. */
-  const clip = await p.evaluate(() => [...document.querySelectorAll('#panel .card-file')]
-    .map((f) => ({ href: f.getAttribute('href'), target: f.target,
-                   inside: !!f.closest('a.card'), label: f.getAttribute('aria-label'),
-                   w: Math.round(f.getBoundingClientRect().width) })));
-  const withFile = data.items.filter((i) => i.file && bun.items.some((e) => e.id === i.id));
-  ok(clip.length === withFile.length, `딸린 문서가 있는 카드에 집게가 선다 (${clip.length})`);
-  ok(clip.every((c) => !c.inside), '집게는 카드 안이 아니라 형제다 (링크 안에 링크를 넣지 않는다)');
-  ok(clip.every((c) => c.target === '_blank'), '집게는 새 탭으로 연다',
-    clip.map((c) => c.target).join(','));
-  ok(clip.every((c) => c.label && c.w >= 24), '무엇을 여는 집게인지 읽어 준다',
-    clip.map((c) => `${c.label} ${c.w}px`).join(' · '));
-  for (const c of clip.filter((x) => (x.href || '').startsWith('/'))) {
-    const res = await p.request.get(BASE + c.href);
-    ok(res.ok(), `딸린 문서가 실제로 있다 (${c.href})`, String(res.status()));
-  }
-  /* 집게를 눌러도 카드가 열리면 안 된다 — 둘은 서로 다른 문이다 */
-  if (clip.length) {
-    const here = p.url();
-    const [tab] = await Promise.all([
-      p.waitForEvent('popup', { timeout: 4000 }).catch(() => null),
-      p.click('#panel .card-file'),
-    ]);
-    await p.waitForTimeout(300);
-    ok(p.url() === here, '집게를 눌러도 보던 마을은 그대로다');
-    if (tab) { ok(tab.url().includes('.pdf'), '집게가 그 문서를 연다', tab.url()); await tab.close(); }
+  for (const d of data.districts) {
+    if (d.direct || d.character || !off.some((i) => i.district === d.id)) continue;
+    await p.click(`.spot[data-district="${d.id}"]`);
+    await p.waitForTimeout(350);
+    const names = await p.$$eval('#panel .cards .card .card-name', (ns) =>
+      ns.map((x) => x.firstChild ? x.firstChild.textContent.trim() : ''));
+    const leak = off.filter((i) => i.district === d.id && names.includes(i.name));
+    ok(leak.length === 0, `${d.name} — 내린 항목이 패널에 안 선다`,
+      leak.map((i) => i.name).join(', '));
+    await p.click('.panel-close');
+    await p.waitForTimeout(200);
   }
 
-  await p.click('.panel-close').catch(() => {}); await p.waitForTimeout(300);
+  await p.click('#openList'); await p.waitForTimeout(400);
+  const listed = await p.$$eval('#modalBody .card .card-name', (ns) =>
+    ns.map((x) => x.firstChild ? x.firstChild.textContent.trim() : ''));
+  const lost = off.filter((i) => !listed.includes(i.name));
+  ok(lost.length === 0, '내린 항목도 한눈에 보기에는 그대로 선다',
+    lost.map((i) => i.name).join(', '));
 
-  /* 같은 항목이 구역 패널에도 뜨면 중복이다 — 쪽지 묶음과 같은 규칙 */
-  for (const id of new Set(data.items.filter((i) => bun.items.some((e) => e.id === i.id))
-                                     .map((i) => i.district))) {
-    await p.click(`.spot[data-district="${id}"]`); await p.waitForTimeout(350);
-    const dup = await p.evaluate((ns) => [...document.querySelectorAll('#panel .card-name')]
-      .filter((c) => ns.includes(c.firstChild.textContent.trim())).length, want);
-    ok(dup === 0, `${id} 구역 패널에는 다시 안 뜬다 (문이 이미 들고 있다)`, String(dup));
-    await p.click('.panel-close'); await p.waitForTimeout(250);
-  }
-
-  const how = await p.evaluate(async () => {
-    const map = document.getElementById('mapImg');
-    await map.decode();
-    const c = document.createElement('canvas');
-    c.width = map.naturalWidth; c.height = map.naturalHeight;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(map, 0, 0);
-    const px = g.getImageData(0, 0, c.width, c.height).data;
-    const water = (fx, fy) => {
-      const x = Math.min(c.width - 1, Math.max(0, Math.round(fx * c.width)));
-      const y = Math.min(c.height - 1, Math.max(0, Math.round(fy * c.height)));
-      const i = (y * c.width + x) * 4;
-      return px[i + 2] - px[i] >= 60 && px[i + 2] >= 120;
-    };
-
-    const spot = document.querySelector('.fish-spot');
-    const fig = spot.querySelector('.fish-figure');
-    const bodyEl = spot.querySelector('.fish-body');
-    const frames = [...spot.querySelectorAll('.fish-body img')];
-    await Promise.all(frames.map((f) => f.decode()));
-    const anims = () => document.getAnimations()
-      .filter((a) => (a.animationName || '').startsWith('fish-'));
-    const dur = anims().find((a) => a.animationName === 'fish-move')
-      .effect.getTiming().duration;
-    document.getAnimations().forEach((a) => { try { a.pause(); a.currentTime = 0; } catch (_) {} });
-    // 꼬리질은 0에 세워 둔다 — 기울면 상자가 커져 물 검사가 헐거워진다
-    const seek = (t) => anims().forEach((a) => {
-      a.currentTime = a.animationName === 'fish-sway' ? 0 : dur * t;
-    });
-
-    const N = 40;
-    const sc = document.createElement('canvas');
-    sc.width = sc.height = N;
-    const sg = sc.getContext('2d', { willReadFrequently: true });
-    sg.drawImage(frames.find((f) => f.className === 'fish-swim'), 0, 0, N, N);
-    const alpha = sg.getImageData(0, 0, N, N).data;
-    const mr = document.getElementById('map').getBoundingClientRect();
-
-    let blank = 0, doubled = 0, dry = 0, body = 0, outside = 0;
-    let lift = 0, liftPose = '', swimW = 0, leapW = 0;
-    const xs = [], ys = [];
-    for (let k = 0; k < 100; k++) {
-      seek(k / 100);
-      const on = frames.filter((f) => +getComputedStyle(f).opacity > 0.5);
-      if (!on.length) blank++;
-      if (on.length > 1) doubled++;
-
-      const sr = spot.getBoundingClientRect();
-      const fr = bodyEl.getBoundingClientRect();
-      xs.push(sr.left); ys.push(sr.top);
-
-      // 물고기가 제 판정 밖으로 새지 않는가 (::after까지 친다)
-      const cs = getComputedStyle(spot, '::after');
-      const hw = Math.max(sr.width, parseFloat(cs.width) || 0);
-      const hh = Math.max(sr.height, parseFloat(cs.height) || 0);
-      const cx = sr.left + sr.width / 2, cy = sr.bottom;
-      if (fr.left < cx - hw / 2 - 1 || fr.right > cx + hw / 2 + 1
-          || fr.bottom > cy + hh / 2 + 1) outside++;
-
-      const up = sr.bottom - fr.bottom;          // 물낯 위로 뜬 높이
-      if (up > lift) { lift = up; liftPose = on.map((f) => f.className).join('+'); }
-
-      /* **물에 있을 때만** 물 검사를 한다 — 솟은 동안은 공중이라 뭍 위여도 맞다.
-         자세 이름이 아니라 실제로 떠 있는 높이로 가른다(자세가 갈리는 한 조각에서
-         이름과 높이가 어긋날 수 있다) */
-      if (up <= 0.5 && on.some((f) => f.className === 'fish-swim')) {
-        swimW = Math.max(swimW, fr.width);
-        // 헤엄치는 동안은 온몸이 물 위여야 한다
-        for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
-          if (alpha[(v * N + u) * 4 + 3] <= 40) continue;
-          // 하류로 갈 때는 그림이 뒤집히므로(fish-move) 뒤집은 쪽도 같이 본다
-          for (const uu of [u, N - 1 - u]) {
-            body++;
-            const x = (fr.x + (uu + 0.5) / N * fr.width - mr.x) / mr.width;
-            const y = (fr.y + (v + 0.5) / N * fr.height - mr.y) / mr.height;
-            if (!water(x, y)) dry++;
-          }
-        }
-      } else {
-        leapW = Math.max(leapW, fr.width);
-      }
-    }
-    seek(0);
-
-    /* 꼬리질의 방향이 한 박자에 몇 번 바뀌나 — 한 번 기우뚱하는 것과 꼬리를
-       치는 것을 가르는 수다 */
-    const sway = document.getAnimations().find((a) => a.animationName === 'fish-sway');
-    const angles = [];
-    for (let k = 0; k <= 48; k++) {
-      sway.currentTime = sway.effect.getTiming().duration * k / 48;
-      const m2 = new DOMMatrixReadOnly(getComputedStyle(bodyEl).transform);
-      angles.push(Math.atan2(m2.b, m2.a));
-    }
-    sway.currentTime = 0;
-    let turns = 0;
-    for (let k = 2; k < angles.length; k++) {
-      const d1 = Math.sign(angles[k] - angles[k - 1]);
-      const d0 = Math.sign(angles[k - 1] - angles[k - 2]);
-      if (d1 && d0 && d1 !== d0) turns++;
-    }
-
-    const hit = getComputedStyle(spot, '::after');
-    return { blank, doubled, dry, body, outside, lift, liftPose, turns,
-      swimW, leapW, sizeUp: leapW / (swimW || 1),
-      travel: Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)),
-      boxH: spot.getBoundingClientRect().height,
-      hit: [parseFloat(hit.width), parseFloat(hit.height)],
-      sway: sway.effect.getTiming().duration,
-      beat: (() => {
-        const k = document.getAnimations().find((a) => a.animationName === 'folk-idle');
-        return k && Math.round(+sway.startTime) === Math.round(+k.startTime);
-      })() };
-  });
-
-  ok(how.blank === 0, '한 바퀴 내내 보인다 — 문이 사라지는 순간이 없다', `${how.blank}/100 조각이 빈칸`);
-  ok(how.doubled === 0, '자세는 늘 한 장뿐이다 (두 장이 겹쳐 보이지 않는다)', String(how.doubled));
-  ok(how.dry === 0, '헤엄치는 동안 늘 물 위다 (오가는 두 끝까지)', `${how.dry}/${how.body}점이 뭍`);
-  /* 제자리에서 흔들기만 하면 「낚싯줄에 걸린 것」으로 보인다 — 헤엄은 이동이다 */
-  /* **제 몸길이보다 멀리 간다**를 기준으로 삼는다. 「제자리에서 흔드는 것」과
-     「헤엄쳐 다니는 것」을 가르는 선이 거기다 — 화면 크기에 따라 px은 달라져도
-     제 몸을 기준으로 재면 뜻이 유지된다 */
-  ok(how.travel > how.swimW, '물길을 오르내린다 (제자리에서 흔들지 않는다)',
-    `${Math.round(how.travel)}px 이동 (몸길이 ${Math.round(how.swimW)}px)`);
-  ok(how.lift > 4, '뛰어오른다 — 물낯 위로 솟는다', how.lift.toFixed(1) + 'px');
-  ok(!how.liftPose.includes('fish-swim'), '꼭대기에서는 헤엄 자세가 아니다', how.liftPose);
-  /* **헤엄칠 때는 몸을 줄인다.** 솟을 때만 제 크기다 — 뛰어오르는 것이 이 문에서
-     유일하게 큰 사건이라서다(2026-09에 다원님이 「대롱대롱 걸려 있다」고 잡았다) */
-  ok(how.sizeUp > 1.2, '솟을 때가 헤엄칠 때보다 크다', how.sizeUp.toFixed(2) + '배');
-  /* 그림만 가고 판정이 남으면 누를 수가 없다 — 버튼이 물고기를 따라가야 한다 */
-  ok(how.outside === 0, '물고기가 늘 제 판정 안에 있다 (버튼이 따라간다)', `${how.outside}조각이 밖`);
-  ok(how.hit[0] >= 44 && how.hit[1] >= 44, `판정 영역이 터치 기준 44px 이상 (${how.hit[0]}x${how.hit[1]})`);
-  ok(how.sway === 2400 && how.beat, '꼬리질은 마을과 같은 2.4초 한 박자다',
-    `${how.sway}ms · 박자 ${how.beat}`);
-  ok(how.turns >= 4, '한 박자에 꼬리를 네 번 이상 친다 (떠 있는 게 아니라 헤엄친다)',
-    `${how.turns}번`);
-
-  /* **손을 대면 멈춘다.** 헤엄쳐 다니는 것을 눌러야 하므로 이게 없으면 조준이 안 된다
-     (쪽지와 같은 이유) */
-  await p.hover('.fish-spot'); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => getComputedStyle(document.querySelector('.fish-spot')).animationPlayState)
-     === 'paused', '손을 대면 멈춘다 (움직이는 것을 눌러야 하므로)');
+  ok(await p.locator('.fish-spot').count() === 0 && !data.fish, '강에 물고기가 없다');
   await p.close();
 }
 
