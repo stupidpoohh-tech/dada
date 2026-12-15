@@ -41,7 +41,7 @@
 |---|---|---|
 | 매일 AI 한장 | 🖥 | everyday-ai-school.com |
 | 학습웹 | 🖥 | dada-learn.pages.dev |
-| 보이ㄷㅏ | 🖥 | letlight.pages.dev |
+| 보이ㄷㅏ | 🖥 | letlight.pages.dev (지도에서 내림) |
 
 「보이ㄷㅏ」는 강물의 물고기가 들던 「자연」 묶음에 있다가 물고기를 걷으며 여기로 왔다
 (2026-12-14).
@@ -52,33 +52,19 @@
 |---|---|---|
 | 성균관 체험 호스팅 | 🔗 | www.airbnb.co.kr/rp/9f027d |
 
-### ♨️ 노천탕 (1)
+### 🌳 사람들 (6)
 
 | 항목 | 타입 | URL |
 |---|---|---|
 | 한탕주의보 | 🖥 | sauna-alert.pages.dev |
-
-성균관 위, 길 건너 빈 잔디에 새로 앉혔다 (2026-12-08). 건물이 아니라 물건이지만
-문으로는 건물과 같다 — 누르면 패널이 열리고 같은 숨(`bldg-idle`)을 쉰다.
-
-### 🌳 사람들 (4)
-
-| 항목 | 타입 | URL |
-|---|---|---|
+| My Exercise | 🖥 | myexercise.pages.dev |
 | Our love, rightly written | 🖥 | olrw-8pt.pages.dev (지도에서 내림) |
 | 씰룩 Seal Look | 🖥 | remotwerk.pages.dev (지도에서 내림) |
 | 지금日지도 | 🖥 | now.dada-town.com (지도에서 내림) |
 | SLOL | 🖥 | sindoh-legends-portfolio.pages.dev |
 
-
-### 🏋 운동기구 (1)
-
-| 항목 | 타입 | URL |
-|---|---|---|
-| My Exercise | 🖥 | myexercise.pages.dev |
-
-공원 아래 작은 섬. **나무가 한 그루 서 있던 자리다** — 지우고 그 자리에 놓았다
-(2026-12-08, `tools/patch_map.py`). My Exercise는 그 전까지 「나」에 있었다.
+한탕주의보와 My Exercise는 노천탕·운동기구 구역에 있다가 둘을 걷으며 여기로 왔다
+(2026-12-14).
 
 ### 🏢 회사 (4)
 
@@ -130,8 +116,8 @@
 문서를 만들 필요가 없어졌다 — 내용을 고치려면 `profile`만 고친다.
 
 **항목을 올리면 약력 아래에 붙는다.** `openPanel`이 프로필을 먼저 깔고 카드를 뒤에
-세우기 때문이다. My Exercise가 한동안 거기 있었고(2026-11-23), 운동기구가 생기면서
-그리로 옮겼다(2026-12-08).
+세우기 때문이다. My Exercise가 한동안 거기 있었고(2026-11-23), 운동기구로 갔다가(2026-12-08)
+지금은 사람들에 있다(2026-12-14).
 ---
 
 ## 닫힘 — ☕ 카페 · Playgrown 전시 세션 📄 (2026-12-15 종료)

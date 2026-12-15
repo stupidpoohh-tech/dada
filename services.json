@@ -97,26 +97,6 @@
       }
     },
     {
-      "id": "bath",
-      "name": "노천탕",
-      "icon": "♨️",
-      "label": "BATH",
-      "rect": [
-        79,
-        0,
-        12,
-        8
-      ],
-      "building": {
-        "src": "bath.webp",
-        "at": [
-          85,
-          7.4
-        ],
-        "w": 8
-      }
-    },
-    {
       "id": "park",
       "name": "사람들",
       "icon": "🌳",
@@ -127,27 +107,6 @@
         27,
         31
       ]
-    },
-    {
-      "id": "gym",
-      "name": "운동기구",
-      "icon": "🏋",
-      "label": "GYM",
-      "rect": [
-        21,
-        74,
-        10,
-        10
-      ],
-      "building": {
-        "src": "gym.webp",
-        "at": [
-          25.8,
-          82.5
-        ],
-        "w": 4.2,
-        "tall": true
-      }
     },
     {
       "id": "company",
@@ -511,7 +470,7 @@
       "id": "my-exercise",
       "no": 40,
       "name": "My Exercise",
-      "district": "gym",
+      "district": "park",
       "type": "app",
       "url": "https://myexercise.pages.dev/",
       "description": "나랑 같이 스쿼트할래?",
@@ -524,7 +483,7 @@
       "id": "sauna-alert",
       "no": 41,
       "name": "한탕주의보",
-      "district": "bath",
+      "district": "park",
       "type": "app",
       "url": "https://sauna-alert.pages.dev/",
       "description": "사우나 탐방 기록 웹",
@@ -550,6 +509,7 @@
       "id": "boida",
       "no": 36,
       "name": "보이ㄷㅏ",
+      "offMap": true,
       "district": "school",
       "type": "app",
       "url": "https://letlight.pages.dev/",
