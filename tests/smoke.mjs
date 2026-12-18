@@ -127,7 +127,9 @@ if (head('책 뷰어')) {
   await town(p);
   await p.waitForTimeout(600);
 
+  /* 미술관은 항목이 둘이 되며(2026-12-18, f(r,o)m) 패널을 먼저 연다 — 아트북은 그 카드로 연다 */
   await p.click('.spot[data-district="museum"]');
+  await p.click('#panel .card:has-text("Not an Artist")');
   await p.waitForSelector('#bookOverlay:not([hidden])', { timeout: 4000 });
   await p.waitForTimeout(700);
   ok(await p.textContent('#bkTotal') === '11', '아트북 11쪽');
@@ -394,10 +396,10 @@ if (head('책이 건물에서 날아온다')) {
     return { src, path };
   };
 
-  // 세모집은 항목이 둘이 되면서 팝오버가 먼저 뜬다. 이 검사는 「건물에서 바로
-  // 날아오르는가」를 보는 것이므로 아직 direct로 바로 열리는 미술관으로 잰다.
-  await fly('museum');                      // 첫 열기로 그림을 데운다
-  const { src, path } = await fly('museum');
+  // 「건물에서 바로 날아오르는가」를 보는 것이므로 direct로 바로 열리는 구역으로 잰다.
+  // 미술관이었는데 항목이 둘이 되며 패널을 먼저 열게 됐다(2026-12-18) — 지금은 세모집뿐이다.
+  await fly('house');                       // 첫 열기로 그림을 데운다
+  const { src, path } = await fly('house');
   const start = path[0], end = path[path.length - 1];
   const off = Math.hypot(start.cx - (src.x + src.width / 2), start.cy - (src.y + src.height / 2));
   ok(off < 60, `건물 중심에서 출발한다 (${off.toFixed(0)}px 차이)`);
@@ -1555,11 +1557,11 @@ if (want('방문 통계')) {
   });
   await p.evaluate(() => { window.__ga = []; window.dadaTrack = (n, q) => window.__ga.push([n, q]); });
 
-  // ① 바로 책을 펼치는 구역 문(박물관) — 카드를 거치지 않는 길
-  await p.click('.spot[data-district="museum"]'); await p.waitForTimeout(500);
+  // ① 바로 책을 펼치는 구역 문(세모집) — 카드를 거치지 않는 길
+  await p.click('.spot[data-district="house"]'); await p.waitForTimeout(500);
   let g = await grab();
   let clicks = g.filter(([n]) => n === 'item_click');
-  ok(clicks.length === 1 && clicks[0][1].item === 'art-portfolio' && clicks[0][1].from === 'map',
+  ok(clicks.length === 1 && clicks[0][1].item === 'house-catalog' && clicks[0][1].from === 'map',
     '바로 펼치는 책도 열람 한 줄을 남긴다', JSON.stringify(g));
   ok(g.some(([n]) => n === 'book_open'),
     'book_open은 그 다음 칸이다 (열람과 더하지 않는다)', g.map(([n]) => n).join(','));
@@ -2253,9 +2255,9 @@ if (head('첫 방문 안내 — 탐험하기')) {
     `${left.me} / opacity ${left.op}`);
 
   // 마을이 원래대로 — 건물을 누르면 원래 열리던 것이 열린다
-  await p.click('.spot[data-district="museum"]');
+  await p.click('.spot[data-district="house"]');
   await p.waitForSelector('#bookOverlay:not([hidden])', { timeout: 4000 });
-  ok(await p.textContent('#bkTotal') === '11', '기존 지도 조작이 그대로다 (아트북 11쪽)');
+  ok(await p.textContent('#bkTotal') === '6', '기존 지도 조작이 그대로다 (세모집 소개서 6쪽)');
   await p.close();
 }
 
@@ -2325,7 +2327,7 @@ if (head('투어가이드')) {
   ok(clean.dim === 0 && clean.ring === 0 && clean.card === 0, '투어를 걷으면 그늘도 테두리도 남지 않는다');
   ok(clean.cls.indexOf('dada-touring') === -1, 'body 표시도 걷힌다', clean.cls);
 
-  await p.click('.spot[data-district="museum"]');
+  await p.click('.spot[data-district="house"]');
   await p.waitForSelector('#bookOverlay:not([hidden])', { timeout: 4000 });
   ok(true, '투어 뒤에도 마을이 그대로다');
   await p.close();

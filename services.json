@@ -53,8 +53,7 @@
           26.7
         ],
         "w": 13.8
-      },
-      "direct": "art-portfolio"
+      }
     },
     {
       "id": "school",
@@ -298,6 +297,19 @@
     }
   ],
   "items": [
+    {
+      "id": "from",
+      "no": 42,
+      "name": "f(r,o)m",
+      "district": "museum",
+      "type": "app",
+      "url": "https://work-ct7.pages.dev/",
+      "description": "글에서 나타나는 수학적 배열을 다른 차원의 조형물로 변환하는 실험",
+      "date": "2026-12",
+      "icon": "🧊",
+      "status": "live",
+      "needsReview": false
+    },
     {
       "id": "art-portfolio",
       "no": 7,
