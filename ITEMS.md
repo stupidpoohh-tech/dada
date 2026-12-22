@@ -71,7 +71,7 @@
 
 | 항목 | 타입 | URL |
 |---|---|---|
-| 스프린트! | 🖥 | good-printer.pages.dev (지도에서 내림) |
+| 스!프린트 | 🖥 | good-printer.pages.dev (지도에서 내림) |
 | UX Review Board | 🖥 | selfpay-ag5.pages.dev |
 | 낭만백수달 협업 | 🔗 | www.instagram.com/reel/DcQVLM9uumI |
 | 사업시뮬레이션 | 🖥 | buri-simulation.pages.dev (지도에서 내림) |
