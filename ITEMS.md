@@ -16,7 +16,7 @@
 
 ---
 
-## 수록 완료 (24)
+## 수록 완료 (25)
 
 이름과 설명은 **만든 사람이 직접 쓴 문장**이다 (`needsReview` 전부 해제).
 
@@ -67,10 +67,11 @@
 한탕주의보와 My Exercise는 노천탕·운동기구 구역에 있다가 둘을 걷으며 여기로 왔다
 (2026-12-14).
 
-### 🏢 회사 (4)
+### 🏢 회사 (5)
 
 | 항목 | 타입 | URL |
 |---|---|---|
+| 스프린트! | 🖥 | good-printer.pages.dev (지도에서 내림) |
 | UX Review Board | 🖥 | selfpay-ag5.pages.dev |
 | 낭만백수달 협업 | 🔗 | www.instagram.com/reel/DcQVLM9uumI |
 | 사업시뮬레이션 | 🖥 | buri-simulation.pages.dev (지도에서 내림) |

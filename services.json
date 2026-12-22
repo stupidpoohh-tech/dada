@@ -298,6 +298,20 @@
   ],
   "items": [
     {
+      "id": "sprint",
+      "no": 43,
+      "name": "스프린트!",
+      "offMap": true,
+      "district": "company",
+      "type": "app",
+      "url": "https://good-printer.pages.dev/",
+      "description": "달려라! 제본실 인턴!",
+      "date": "2026-12",
+      "icon": "🏃",
+      "status": "live",
+      "needsReview": false
+    },
+    {
       "id": "from",
       "no": 42,
       "name": "f(r,o)m",
