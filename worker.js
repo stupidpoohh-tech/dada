@@ -267,19 +267,7 @@ async function wave(request, env) {
  * 열어본 날 열람이 방문보다 많아져서, 깔때기가 아래로 갈수록 넓어진다.
  * 방문 횟수(`visit`)만 따로 둔다 — 그건 세션이 아니라 페이지를 연 수다.
  *
- * ── 어떻게 담나 ─────────────────────────────
- * **하루에 키 하나**(`h:2026-10-07`)에 셈을 모아 둔다. 발자국마다 줄을 만들면
- * 하루에 수백 줄이 생기고, 읽을 때 그만큼 읽어야 한다.
- *
- * 「최근 방문」은 **키 이름에 다 적는다**(`hl:<역순시각>:<꼬리표>:<들어온 곳>`).
- * 값을 비워 두면 목록을 한 번 부르는 것으로 스무 줄이 그냥 나온다 — 줄마다
- * 따로 읽지 않아도 된다.
- *
- * ── 쓰는 횟수 (무료 한도가 하루 1,000번이다) ──
- * 한 사람이 한 번 다녀가면 보통 **네 번** 쓴다(빗장 2 + 하루치 1 + 방문 기록 1).
- * 끝까지 가도 열 번을 넘지 않는다. **하루 200명쯤까지는 넉넉하고**, 그보다
- * 많아지면 빗장을 메모리로 옮기거나 하루치를 모았다 쓰는 쪽으로 바꾼다.
- *
+ * 통계는 TownStats 한 곳에서 처리한다. 기존 WORDS 기록은 조회만 한다.
  * ── 안 담는 것 ──────────────────────────────
  * IP도, 브라우저 종류도, 누가 누구인지 가릴 수 있는 것은 **하나도 안 담는다.**
  * 들어온 곳은 **호스트 이름만** 받는다 — 전체 주소에는 남의 검색어가 붙어
@@ -292,50 +280,84 @@ const HIT_LOG = 20;                   // 「최근 방문」 몇 줄
 const HIT_MAX_DAYS = 90;
 
 const hitDay = (ms) => 'h:' + new Date(ms).toISOString().slice(0, 10);
-const hitLogKey = (ms, host) => 'hl:' + String(1e15 - ms).padStart(16, '0')
-  + ':' + crypto.randomUUID().slice(0, 8) + ':' + host;
-
-/** 들어온 곳. **호스트 이름만 받고, 그것도 생김새를 본 뒤에 쓴다** —
- *  키 이름에 그대로 들어가는 값이라 `:`나 긴 글자가 섞이면 줄이 깨진다.
- *  빈 것은 `-`로 둔다(「바로 들어옴」). */
 const refHost = (s) => {
   const v = String(s || '').toLowerCase();
   return /^[a-z0-9][a-z0-9.-]{0,62}$/.test(v) ? v : '-';
 };
 
+// One SQLite-backed Durable Object serializes updates for this town.
+// Its local storage is separate from Workers KV. Never fall back to WORDS writes.
+const stats = env => env.TOWN_STATS.get(env.TOWN_STATS.idFromName('town'));
+export class TownStats {
+  constructor(ctx) {
+    this.storage = ctx.storage;
+    this.rates = new Map();
+  }
+
+  async fetch(request) {
+    const kv = this.storage.kv;
+    if (request.method === 'GET') {
+      const days = {}, recent = [];
+      for (const [key, row] of kv.list({ prefix: 'h:', reverse: true, limit: 121 })) {
+        if (Date.now() - row.updated >= HIT_KEEP * 1000) continue;
+        days[key.slice(2)] = row.counts;
+        if (recent.length < HIT_LOG) recent.push(...row.recent);
+      }
+      return json({ days, recent: recent.slice(0, HIT_LOG) });
+    }
+    const { steps, fresh, host, ip } = await request.json();
+    const now = Date.now();
+    const minute = Math.floor(now / (RATE_WINDOW * 1000));
+    if (minute !== this.minute) {
+      this.minute = minute;
+      this.rates.clear();
+    }
+    if (ip) {
+      const n = this.rates.get(ip) || 0;
+      if (n >= HIT_RATE_MAX) return json({ ok: false, error: 'rate' }, 429);
+      this.rates.set(ip, n + 1);
+    }
+    if (await this.storage.getAlarm() === null) await this.storage.setAlarm(now + 86400000);
+    // No await between reading and writing the day's counters.
+    const key = hitDay(now);
+    const row = kv.get(key) || { counts: {}, recent: [] };
+    const d = row.counts;
+    for (const step of steps) d[step] = (d[step] || 0) + 1;
+    if (fresh) {
+      d.people = (d.people || 0) + 1;
+      d.ref ||= {};
+      const source = Object.hasOwn(d.ref, host) || Object.keys(d.ref).length < 400 ? host : 'other';
+      d.ref[source] = (Object.hasOwn(d.ref, source) ? d.ref[source] : 0) + 1;
+      row.recent.unshift({ at: new Date(now).toISOString(), from: host });
+      row.recent.length = Math.min(row.recent.length, HIT_LOG);
+    }
+    row.updated = now;
+    kv.put(key, row);
+    return json({ ok: true });
+  }
+
+  async alarm() {
+    const kv = this.storage.kv;
+    let remaining = false;
+    for (const [key, row] of [...kv.list({ prefix: 'h:' })]) {
+      if (Date.now() - row.updated >= HIT_KEEP * 1000) kv.delete(key);
+      else remaining = true;
+    }
+    if (remaining) await this.storage.setAlarm(Date.now() + 86400000);
+  }
+}
+
 async function hit(request, env) {
-  if (!env.WORDS) return json({ ok: false, error: 'not_configured' }, 503);
-  const ip = request.headers.get('cf-connecting-ip') || '';
-  if (await overRate(env, ip, 'rh', HIT_RATE_MAX)) {
-    return json({ ok: false, error: 'rate' }, 429);
-  }
-
-  let body = {};
-  try { body = await request.json(); } catch { /* 아래에서 걸러진다 */ }
-  /* **모르는 이름은 통째로 버린다.** 받는 대로 세면 아무나 `step`을 지어내
-     하루치 덩이에 쓰레기 칸을 늘릴 수 있다 */
-  const steps = (Array.isArray(body.steps) ? body.steps : [])
-    .filter((x) => HIT_STEPS.includes(x));
+  if (!env.TOWN_STATS) return json({ ok: false, error: 'not_configured' }, 503);
+  let body;
+  try { body = await request.json(); } catch { /* malformed */ }
+  const steps = HIT_STEPS.filter(step => Array.isArray(body?.steps) && body.steps.includes(step));
   if (!steps.length) return json({ ok: false, error: 'step' }, 400);
-
-  const now = Date.now();
-  const k = hitDay(now);
-  let d = {};
-  try { d = JSON.parse(await env.WORDS.get(k)) || {}; } catch { d = {}; }
-  steps.forEach((x) => { d[x] = (d[x] || 0) + 1; });
-
-  /* 「다녀간 사람」과 「들어온 곳」은 **세션이 처음 열릴 때만** 센다.
-     페이지를 넘길 때마다 세면 한 사람이 여러 명이 되고, 들어온 곳도
-     두 번째 쪽부터는 전부 제 사이트가 된다 */
-  if (body.fresh === true && steps.includes('visit')) {
-    d.people = (d.people || 0) + 1;
-    const host = refHost(body.from);
-    d.ref = d.ref || {};
-    d.ref[host] = (d.ref[host] || 0) + 1;
-    await env.WORDS.put(hitLogKey(now, host), '', { expirationTtl: HIT_KEEP });
-  }
-  await env.WORDS.put(k, JSON.stringify(d), { expirationTtl: HIT_KEEP });
-  return json({ ok: true });
+  return stats(env).fetch('https://stats/internal', {
+    method: 'POST',
+    body: JSON.stringify({ steps, fresh: body.fresh === true && steps.includes('visit'),
+      host: refHost(body.from), ip: request.headers.get('cf-connecting-ip') || '' }),
+  });
 }
 
 /* ── Cloudflare Web Analytics에서 받아 오는 것 ──────────────
@@ -465,12 +487,24 @@ async function readHits(url, env) {
   }
 
   const want = Math.min(Math.max(Number(url.searchParams.get('days')) || 7, 1), HIT_MAX_DAYS);
+  const live = env.TOWN_STATS ? await (await stats(env).fetch('https://stats/internal')).json()
+    : { days: {}, recent: [] };
   const today = Date.now();
   const days = [];
   for (let i = 0; i < want; i++) {
     const day = new Date(today - i * 86400000).toISOString().slice(0, 10);
     let d = {};
     try { d = JSON.parse(await env.WORDS.get('h:' + day)) || {}; } catch { d = {}; }
+    const delta = live.days[day];
+    if (delta) {
+      for (const name of [...HIT_STEPS, 'people']) {
+        if (delta[name]) d[name] = (d[name] || 0) + delta[name];
+      }
+      for (const [host, n] of Object.entries(delta.ref || {})) {
+        d.ref ||= {};
+        d.ref[host] = (Object.hasOwn(d.ref, host) ? d.ref[host] : 0) + n;
+      }
+    }
     days.push({ day, ...d });
   }
 
@@ -486,7 +520,7 @@ async function readHits(url, env) {
      버리면 화면에서 어느 칸이 어디서 온 것인지 알 수 없고, 몇 달 뒤 내가 그
      비율을 믿어 버린다. 섞는 자리는 화면이지 여기가 아니다. */
   const cf = await cfRum(env, want);
-  return json({ ok: true, days, recent, cf });
+  return json({ ok: true, days, recent: [...live.recent, ...recent].slice(0, HIT_LOG), cf });
 }
 
 /* ── 설정이 들어갔나 (`GET /api/health`) ────────────────────
@@ -500,6 +534,7 @@ async function readHits(url, env) {
 function health(env) {
   return json({
     ok: true,
+    stats: !!env.TOWN_STATS,
     kv: !!env.WORDS,                                        // 남긴 말을 담을 곳
     adminKey: !!env.ADMIN_KEY,                              // /inbox.html을 여는 열쇠
     /* 셋이 다 있어야 Cloudflare 숫자가 섞인다. 하나만 빠져도 조용히 안 켜지므로

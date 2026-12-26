@@ -40,6 +40,8 @@
      새로 만들 때:
        대시보드: Storage & Databases → KV → Create namespace (이름 WORDS)
        터미널  : npx wrangler kv namespace create WORDS  */
+  "durable_objects": { "bindings": [{ "name": "TOWN_STATS", "class_name": "TownStats" }] },
+  "migrations": [{ "tag": "v1-town-stats", "new_sqlite_classes": ["TownStats"] }],
   "kv_namespaces": [
     { "binding": "WORDS", "id": "2382388310714ae2940b5d0d94b20733" }
   ]
